@@ -39,7 +39,7 @@
 - Create: `api/tests/TestCase.php`, `api/tests/Feature/Retapays/RetapaysTestHelpers.php` (trait)
 - Create: `api/database/migrations/2026_11_28_000010_add_retapays_to_payments_provider.php`
 - Create: `api/app/Services/RetapaysService.php`, `api/app/Exceptions/RetapaysException.php`
-- Modify: `api/config/services.php` (add `retapays` block), `api/.env.example` (add both env vars, remove nothing)
+- Modify: `api/config/services.php` (add `retapays` block), `api/.env.example` (add both env vars, remove nothing), `api/config/app.php` (add `'frontend_url' => env('FRONTEND_URL', 'http://localhost:4200')` — it does not exist today although Railway already sets `FRONTEND_URL`)
 - Test: `api/tests/Feature/Retapays/CreateCheckoutTest.php`
 
 **Interfaces:**
