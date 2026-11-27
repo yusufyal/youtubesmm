@@ -16,6 +16,7 @@ import api from '@/lib/api';
 import { PackageGrid } from './package-grid';
 import { MultiLinkInput } from './multi-link-input';
 import { PriceDisplay } from './price-display';
+import { useRetapaysInfo, redirectToRetapays, PAYMENTS_UNAVAILABLE_MESSAGE } from './use-retapays';
 
 interface Package {
   id: number;
@@ -77,6 +78,8 @@ export function NewExpressCheckout({ service, colors }: NewExpressCheckoutProps)
   const [isLoading, setIsLoading] = useState(false);
   const [isCouponLoading, setIsCouponLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const retapays = useRetapaysInfo();
 
   // Update links when package changes
   useEffect(() => {
@@ -189,28 +192,7 @@ export function NewExpressCheckout({ service, colors }: NewExpressCheckoutProps)
       // Create order in our backend
       const response = await api.createOrder(orderData);
 
-      const siteUrl =
-        process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-
-      // Proxy payment through our API route to avoid CORS issues
-      // Uses callbackUrl/cancelRedirect so Stripe only sees hnh-media.com
-      const paymentRes = await fetch('/api/payment/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: total,
-          callbackUrl: `${siteUrl}/checkout/complete?order_id=${response.order_id}`,
-          cancelRedirect: `${siteUrl}${window.location.pathname}`,
-        }),
-      });
-
-      const paymentData = await paymentRes.json();
-
-      if (paymentData.url) {
-        window.location.href = paymentData.url;
-      } else {
-        setError('Payment initialization failed. Please try again.');
-      }
+      await redirectToRetapays(response.order_id);
     } catch (err: any) {
       setError(err.message || 'Failed to create order');
     } finally {
@@ -392,7 +374,7 @@ export function NewExpressCheckout({ service, colors }: NewExpressCheckoutProps)
           {/* Checkout Button */}
           <button
             onClick={handleCheckout}
-            disabled={isLoading || !selectedPackage}
+            disabled={isLoading || !selectedPackage || !retapays.ready}
             className="w-full flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold text-lg shadow-lg shadow-rose-500/30 hover:shadow-rose-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {isLoading ? (
@@ -408,6 +390,20 @@ export function NewExpressCheckout({ service, colors }: NewExpressCheckoutProps)
               </>
             )}
           </button>
+
+          {retapays.unavailable && (
+            <p className="text-sm text-center text-red-600">{PAYMENTS_UNAVAILABLE_MESSAGE}</p>
+          )}
+          {retapays.ready && retapays.rate !== null && (
+            <p className="text-sm text-center text-slate-600">
+              Charged in euros: about €{(total * retapays.rate).toFixed(2)}
+            </p>
+          )}
+          {retapays.ready && (
+            <p className="text-xs text-center text-slate-500">
+              Secure payment by card or iDEAL via Retapays
+            </p>
+          )}
 
           {/* Trust Badges */}
           <div className="flex items-center justify-center gap-4 pt-4 border-t border-slate-100">
