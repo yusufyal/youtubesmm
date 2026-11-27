@@ -18,6 +18,7 @@ const POLL_TIMEOUT_MS = 2 * 60 * 1000;
 
 export function CheckoutCompleteClient({ orderNumber }: CheckoutCompleteClientProps) {
   const [status, setStatus] = useState<PaymentState>('waiting');
+  const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
     if (!orderNumber) return;
@@ -36,7 +37,10 @@ export function CheckoutCompleteClient({ orderNumber }: CheckoutCompleteClientPr
       if (cancelled) return;
       setStatus(next);
       if (next === 'paid' || next === 'failed') return;
-      if (Date.now() - startedAt >= POLL_TIMEOUT_MS) return;
+      if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+        setTimedOut(true);
+        return;
+      }
       timer = setTimeout(poll, POLL_INTERVAL_MS);
     };
 
@@ -82,12 +86,13 @@ export function CheckoutCompleteClient({ orderNumber }: CheckoutCompleteClientPr
     title = 'Confirming your payment…';
     description =
       "We're confirming your payment; this page updates by itself. You can also check the order later under My Orders.";
-    body = null;
+    // Stop leaving the buyer stuck once polling has given up or the payment is under review.
+    body = timedOut || status === 'review' ? actions : null;
   } else if (orderNumber && status === 'failed') {
     icon = <XCircle className="h-10 w-10 text-red-600" />;
     iconBg = 'bg-red-100 dark:bg-red-900';
     title = "Payment wasn't completed";
-    description = 'No payment was taken for this order.';
+    description = 'If you were charged, contact support with your order number.';
     body = (
       <div className="flex flex-col gap-2 pt-4">
         <Link href="/services">
