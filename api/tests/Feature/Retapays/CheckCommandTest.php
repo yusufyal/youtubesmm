@@ -69,4 +69,22 @@ class CheckCommandTest extends TestCase
 
         $this->artisan('retapays:check')->assertExitCode(0);
     }
+
+    public function test_limit_polls_least_recently_checked_first(): void
+    {
+        $this->setReady();
+        foreach (['chk_1', 'chk_2'] as $id) {
+            $p = $this->pay($id, 'pending', 'open', 3);
+            $p->forceFill(['metadata' => array_merge($p->metadata, ['checked_at' => now()->subSeconds(10)->toIso8601String()])])->save();
+        }
+        $this->pay('chk_3', 'pending', 'open', 1);
+        Http::fake(fn ($r) => Http::response([
+            'id' => basename($r->url()), 'status' => 'open', 'reference' => 'x', 'amount' => '9.20', 'currency' => 'EUR',
+        ], 200));
+
+        $this->artisan('retapays:check', ['--limit' => 2])->assertExitCode(0);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/chk_3'));
+    }
 }

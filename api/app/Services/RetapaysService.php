@@ -148,8 +148,20 @@ class RetapaysService
                     });
             })
             ->orderBy('id')
-            ->limit(max(1, $limit))
             ->get();
+
+        // Skip recently checked payments and poll the least recently checked first, so
+        // skipped ones never use up a slot. Done in PHP: JSON null ordering and string
+        // comparison differ between SQLite and MySQL, and the 24 h window keeps this small.
+        $cutoff = now()->subSeconds(60);
+        $payments = $payments
+            ->filter(function (Payment $p) use ($cutoff) {
+                $checked = $this->checkedAt($p);
+
+                return $checked === null || $checked->lessThan($cutoff);
+            })
+            ->sortBy(fn (Payment $p) => [$this->checkedAt($p)?->getTimestamp() ?? 0, $p->id])
+            ->take(max(1, $limit));
 
         $counts = [];
         foreach ($payments as $payment) {
@@ -158,6 +170,19 @@ class RetapaysService
         }
 
         return $counts;
+    }
+
+    private function checkedAt(Payment $payment): ?Carbon
+    {
+        $value = $payment->metadata['checked_at'] ?? null;
+        if (empty($value)) {
+            return null;
+        }
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
