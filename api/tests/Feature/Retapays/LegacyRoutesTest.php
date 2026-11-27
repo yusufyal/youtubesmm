@@ -4,6 +4,7 @@ namespace Tests\Feature\Retapays;
 
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LegacyRoutesTest extends TestCase
@@ -22,7 +23,7 @@ class LegacyRoutesTest extends TestCase
         ];
     }
 
-    /** @dataProvider legacyRoutes */
+    #[DataProvider('legacyRoutes')]
     public function test_legacy_payment_route_is_gone_and_changes_nothing(string $uri): void
     {
         config(['services.stripe.secret' => null]);
