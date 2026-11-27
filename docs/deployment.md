@@ -182,15 +182,17 @@ Add a second Railway service for the status check:
 
 - Source: same repo, `yusufyal/youtubesmm`
 - Root directory: `/api`
-- Build: same as the `youtubesmm` service
-- Start command: `php artisan retapays:check`
-- Cron schedule: `*/5 * * * *`
-- Variables: the same `DB_*` and `RETAPAYS_*` variables, set as references to the `youtubesmm` service, for example:
+- Config-as-code path: `api/railway.cron.toml` (Settings > Config-as-code). Do not leave it on `api/railway.toml`: that file's start command runs migrations and the web server, so the check would never run.
+- `api/railway.cron.toml` sets the build (same as the `youtubesmm` service), the start command `php artisan retapays:check`, the cron schedule `*/5 * * * *` and restart policy `never`.
+- Variables: the same `DB_*` and `RETAPAYS_*` variables, set as references to the `youtubesmm` service, plus `LOG_CHANNEL=stderr` so warnings show in the Railway logs, for example:
 
 ```
 DB_HOST=${{youtubesmm.DB_HOST}}
 RETAPAYS_CHECKOUT_KEY=${{youtubesmm.RETAPAYS_CHECKOUT_KEY}}
+LOG_CHANNEL=stderr
 ```
+
+After the first run, check the service's logs for the status count line printed by `retapays:check` (for example `open: 2`, or `No open Retapays payments to check.`).
 
 ### 3. Site verification for growmediafans.com
 
