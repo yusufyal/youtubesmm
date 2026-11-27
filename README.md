@@ -6,7 +6,7 @@ A production-ready, SEO-friendly YouTube SMM services platform with express chec
 
 - **Frontend**: Next.js 15 (App Router) + TypeScript + Tailwind CSS + shadcn/ui
 - **Backend**: Laravel 12 + MySQL + Redis
-- **Payments**: Stripe (global) / Tap Payments (GCC)
+- **Payments**: Retapays hosted checkout (card and iDEAL, charged in EUR)
 - **Deployment**: Vercel (frontend) + Railway/VPS (backend)
 
 ## Project Structure

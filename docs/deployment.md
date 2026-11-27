@@ -163,6 +163,52 @@ stopwaitsecs=3600
 * * * * * cd /var/www/aynyoutube/api && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+## Retapays Payments
+
+Checkout uses Retapays hosted checkout (card and iDEAL, charged in EUR). Retapays has no webhook. An order becomes paid when the buyer's order-complete page or the `retapays:check` cron sees status `paid` with matching id, reference, amount and currency.
+
+### 1. Environment variables (`youtubesmm` service)
+
+```
+RETAPAYS_CHECKOUT_KEY=<secret from the Retapays dashboard>
+RETAPAYS_BASE_URL=https://retapays.com   # optional, this is the default
+FRONTEND_URL=https://growmediafans.com
+```
+
+`FRONTEND_URL` must be the storefront origin, because the payment return link is built from it.
+
+### 2. Cron service `retapays-check`
+
+Add a second Railway service for the status check:
+
+- Source: same repo, `yusufyal/youtubesmm`
+- Root directory: `/api`
+- Build: same as the `youtubesmm` service
+- Start command: `php artisan retapays:check`
+- Cron schedule: `*/5 * * * *`
+- Variables: the same `DB_*` and `RETAPAYS_*` variables, set as references to the `youtubesmm` service, for example:
+
+```
+DB_HOST=${{youtubesmm.DB_HOST}}
+RETAPAYS_CHECKOUT_KEY=${{youtubesmm.RETAPAYS_CHECKOUT_KEY}}
+```
+
+### 3. Site verification for growmediafans.com
+
+1. In the Retapays dashboard, go to Integrations > Hosted Checkout API and add `growmediafans.com`.
+2. Put the verification file Retapays gives you into `apps/web/public/`, so it is served at `https://growmediafans.com/<file name>`.
+3. Deploy, then confirm the file loads at that URL.
+4. Click Verify in the Retapays dashboard.
+
+### 4. Set the USD to EUR rate
+
+In the admin panel, go to Settings > Payment > Retapays and set the USD to EUR rate. Checkout shows "Payments are temporarily unavailable" until both the key and the rate are set.
+
+### 5. Removed gateway and pending orders
+
+- The `/api/checkout/confirm-payment` route and the hnh-media.com gateway are removed.
+- Orders paid on hnh-media.com but not confirmed at deploy time stay pending. Check these by hand before fulfilling them.
+
 ## SSL Certificates
 
 Use Certbot for free SSL:
