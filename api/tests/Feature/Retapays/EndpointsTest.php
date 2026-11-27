@@ -183,6 +183,27 @@ class EndpointsTest extends TestCase
             ->assertStatus(404)->assertJsonPath('message', 'Not found');
     }
 
+    public function test_status_throttle_is_per_forwarded_client_ip(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+                ->withHeader('X-Forwarded-For', '203.0.113.1')
+                ->getJson('/api/payments/retapays/status?order=NOPE-1')
+                ->assertStatus(404);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+            ->withHeader('X-Forwarded-For', '203.0.113.1')
+            ->getJson('/api/payments/retapays/status?order=NOPE-1')
+            ->assertStatus(429);
+
+        // Same proxy, different visitor: own bucket.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+            ->withHeader('X-Forwarded-For', '203.0.113.2')
+            ->getJson('/api/payments/retapays/status?order=NOPE-1')
+            ->assertStatus(404);
+    }
+
     public function test_info_ready_and_not_ready(): void
     {
         $this->setReady(0.92);
