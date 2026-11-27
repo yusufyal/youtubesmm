@@ -148,6 +148,32 @@ class EndpointsTest extends TestCase
         $this->assertSame(['status' => 'paid'], $response->json('data'));
     }
 
+    public function test_status_syncs_paid_and_marks_order_processing(): void
+    {
+        $this->setReady();
+        \Illuminate\Support\Facades\Queue::fake();
+        $order = $this->makeOrder();
+        $payment = Payment::create([
+            'order_id' => $order->id, 'provider' => 'retapays', 'reference' => $order->order_number,
+            'payment_intent_id' => 'chk_e2e', 'amount' => '9.20', 'currency' => 'EUR', 'status' => 'pending',
+            'metadata' => ['retapays_status' => 'open', 'checked_at' => null],
+        ]);
+        Http::fake([
+            '*/api/v1/checkout/chk_e2e' => Http::response([
+                'id' => 'chk_e2e', 'status' => 'paid', 'reference' => $order->order_number,
+                'amount' => '9.20', 'currency' => 'EUR', 'paid_at' => '2026-11-28T10:00:00Z',
+            ], 200),
+        ]);
+
+        $this->getJson('/api/payments/retapays/status?order=' . urlencode($order->order_number))
+            ->assertOk()->assertJsonPath('data.status', 'paid');
+
+        $order->refresh();
+        $this->assertSame('completed', $order->payment_status);
+        $this->assertSame('processing', $order->status);
+        $this->assertSame('completed', $payment->fresh()->status);
+    }
+
     public function test_status_uses_newest_payment_for_reference(): void
     {
         $this->setReady();
