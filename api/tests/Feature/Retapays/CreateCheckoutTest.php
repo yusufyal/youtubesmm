@@ -143,18 +143,84 @@ class CreateCheckoutTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
+    /** Fake GET /checkout/{id} replying with the given Retapays status. */
+    private function fakeGetStatus(string $status): void
+    {
+        Http::fake([
+            '*/api/v1/checkout/*' => Http::response(['status' => $status], 200),
+        ]);
+    }
+
+    private function posts(): int
+    {
+        return Http::recorded(fn (Request $r) => $r->method() === 'POST')->count();
+    }
+
     public function test_reuses_open_checkout_for_same_amount(): void
     {
         $this->setReady(0.92);
         $this->fakeCreate();
+        $this->fakeGetStatus('open');
         $order = $this->makeOrder();
 
         $first = $this->service()->createCheckout($order, self::RETURN_URL);
         $second = $this->service()->createCheckout($order, self::RETURN_URL);
 
-        Http::assertSentCount(1);
+        $this->assertSame(1, $this->posts());
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET'
+            && str_ends_with($r->url(), '/api/v1/checkout/' . $first->payment_intent_id));
         $this->assertSame($first->id, $second->id);
         $this->assertSame(1, Payment::count());
+    }
+
+    public function test_does_not_reuse_checkout_that_expired_at_retapays(): void
+    {
+        $this->setReady(0.92);
+        $this->fakeCreate();
+        $this->fakeGetStatus('expired');
+        $order = $this->makeOrder();
+
+        $first = $this->service()->createCheckout($order, self::RETURN_URL);
+
+        // The expired checkout was the newest one, so sync cancels the order; no new
+        // checkout is started for an order that is no longer awaiting payment.
+        try {
+            $this->service()->createCheckout($order->fresh(), self::RETURN_URL);
+            $this->fail('Expected RetapaysException');
+        } catch (RetapaysException) {
+        }
+
+        $this->assertSame(1, $this->posts());
+        $this->assertSame('failed', $first->fresh()->status);
+        $this->assertSame(1, Payment::count());
+    }
+
+    public function test_does_not_reuse_or_recreate_checkout_already_paid(): void
+    {
+        $this->setReady(0.92);
+        $this->fakeCreate();
+        Http::fake([
+            '*/api/v1/checkout/*' => function () {
+                $p = Payment::latest('id')->firstOrFail();
+
+                return Http::response([
+                    'id' => $p->payment_intent_id, 'status' => 'paid', 'reference' => $p->reference,
+                    'amount' => '9.20', 'currency' => 'EUR',
+                ], 200);
+            },
+        ]);
+        $order = $this->makeOrder();
+        $first = $this->service()->createCheckout($order, self::RETURN_URL);
+
+        try {
+            $this->service()->createCheckout($order->fresh(), self::RETURN_URL);
+            $this->fail('Expected RetapaysException');
+        } catch (RetapaysException) {
+        }
+
+        $this->assertSame(1, $this->posts());
+        $this->assertSame('completed', $first->fresh()->status);
+        $this->assertSame('completed', $order->fresh()->payment_status);
     }
 
     public function test_new_checkout_when_rate_changed(): void

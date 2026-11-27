@@ -380,11 +380,26 @@ class RetapaysService
             ->first();
 
         if (
-            $latest
-            && ($latest->metadata['retapays_status'] ?? null) === 'open'
-            && $this->sameAmount($latest->amount, $eur)
+            ! $latest
+            || ($latest->metadata['retapays_status'] ?? null) !== 'open'
+            || ! $this->sameAmount($latest->amount, $eur)
         ) {
+            return null;
+        }
+
+        // The stored 'open' may be stale (e.g. the checkout expired): ask Retapays first.
+        $this->sync($latest, 5);
+        $latest->refresh();
+
+        if ($latest->status === 'pending' && ($latest->metadata['retapays_status'] ?? null) === 'open') {
             return $latest;
+        }
+
+        // The old checkout moved on (paid, expired, ...). Syncing it may have settled the
+        // order, so only start a new checkout while the order still awaits payment.
+        $fresh = $order->fresh();
+        if (! $fresh || $fresh->status !== 'pending' || $fresh->payment_status !== 'pending') {
+            throw new RetapaysException('Order is no longer awaiting payment.');
         }
 
         return null;
