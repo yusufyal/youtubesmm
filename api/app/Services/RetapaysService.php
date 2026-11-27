@@ -215,7 +215,9 @@ class RetapaysService
         $remote = is_array($body) ? ($body['status'] ?? null) : null;
 
         if (! in_array($remote, ['open', 'pending', 'paid', 'review', 'cancelled', 'expired'], true)) {
-            $payment->update(['metadata' => $meta]);
+            if (! $this->writeIfUnsettled($payment, ['metadata' => $meta])) {
+                return $this->storedStatus($payment);
+            }
 
             return $current;
         }
@@ -225,46 +227,96 @@ class RetapaysService
             $meta['paid_at'] = $body['paid_at'];
         }
 
-        $result = $remote;
-
+        // Every payment write below only applies while the payment is still unsettled: another
+        // process (cron or the status endpoint) may have settled it during the HTTP round-trip.
         switch ($remote) {
             case 'open':
             case 'pending':
-                $payment->update(['status' => 'pending', 'metadata' => $meta]);
-                break;
+                if (! $this->writeIfUnsettled($payment, ['status' => 'pending', 'metadata' => $meta])) {
+                    return $this->storedStatus($payment);
+                }
+
+                return $remote;
 
             case 'review':
-                $payment->update(['status' => 'processing', 'metadata' => $meta]);
-                break;
+                if (! $this->writeIfUnsettled($payment, ['status' => 'processing', 'metadata' => $meta])) {
+                    return $this->storedStatus($payment);
+                }
+
+                return $remote;
 
             case 'paid':
                 if (! $this->matches($payment, $body)) {
                     $meta['retapays_status'] = 'mismatch';
                     $meta['note'] = 'Retapays reported paid but id, reference, amount or currency did not match; order not changed.';
-                    $payment->update(['status' => 'failed', 'metadata' => $meta]);
+                    if (! $this->writeIfUnsettled($payment, ['status' => 'failed', 'metadata' => $meta])) {
+                        return $this->storedStatus($payment);
+                    }
                     Log::warning('Retapays paid checkout does not match stored payment', ['payment_id' => $payment->id]);
-                    $result = 'mismatch';
-                    break;
+
+                    return 'mismatch';
+                }
+
+                if (! $this->writeIfUnsettled($payment, ['status' => 'completed', 'metadata' => $meta])) {
+                    return $this->storedStatus($payment);
                 }
 
                 $changed = $this->updateGroupOrders($payment, ['payment_status' => 'completed', 'status' => 'processing']);
                 if ($changed === 0) {
+                    // This process just completed the payment, so the note only follows our own write.
                     $meta['note'] = 'Paid at Retapays, but no pending order was left to update (order was not changed).';
+                    Payment::whereKey($payment->getKey())->where('status', 'completed')
+                        ->update(['metadata' => json_encode($meta)]);
+                    $payment->forceFill(['metadata' => $meta])->syncOriginal();
                     Log::warning('Retapays payment completed but no pending order to mark paid', ['payment_id' => $payment->id]);
                 }
-                $payment->update(['status' => 'completed', 'metadata' => $meta]);
-                break;
+
+                return 'paid';
 
             case 'cancelled':
             case 'expired':
-                $payment->update(['status' => 'failed', 'metadata' => $meta]);
+                if (! $this->writeIfUnsettled($payment, ['status' => 'failed', 'metadata' => $meta])) {
+                    return $this->storedStatus($payment);
+                }
                 if ($this->isNewestForOrder($payment)) {
                     $this->updateGroupOrders($payment, ['payment_status' => 'failed', 'status' => 'canceled']);
                 }
-                break;
+
+                return $remote;
         }
 
-        return $result;
+        return $remote;
+    }
+
+    /**
+     * Conditional UPDATE: applies only while the payment is still pending or processing.
+     * Returns false (and reloads the model) when another process settled it first.
+     */
+    private function writeIfUnsettled(Payment $payment, array $values): bool
+    {
+        $row = $values;
+        if (array_key_exists('metadata', $row)) {
+            $row['metadata'] = json_encode($row['metadata']);
+        }
+
+        $updated = Payment::whereKey($payment->getKey())
+            ->whereIn('status', ['pending', 'processing'])
+            ->update($row);
+
+        if ($updated === 0) {
+            $payment->refresh();
+
+            return false;
+        }
+
+        $payment->forceFill($values)->syncOriginal();
+
+        return true;
+    }
+
+    private function storedStatus(Payment $payment): string
+    {
+        return (string) ($payment->metadata['retapays_status'] ?? 'open');
     }
 
     private function fetch(string $id): ?array

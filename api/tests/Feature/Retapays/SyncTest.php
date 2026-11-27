@@ -264,6 +264,78 @@ class SyncTest extends TestCase
         $this->assertSame('pending', $order->refresh()->status);
     }
 
+    /** Another process completes the payment while our GET is in flight. */
+    private function fakeGetAfterConcurrentPaid(Payment $payment, Order $order, string $remoteStatus): void
+    {
+        Http::fake([
+            '*/api/v1/checkout/*' => function () use ($payment, $order, $remoteStatus) {
+                Payment::whereKey($payment->id)->update([
+                    'status' => 'completed',
+                    'metadata' => json_encode(['retapays_status' => 'paid', 'checked_at' => now()->toIso8601String()]),
+                ]);
+                Order::whereKey($order->id)->update(['payment_status' => 'completed', 'status' => 'processing']);
+
+                return Http::response([
+                    'id' => $payment->payment_intent_id,
+                    'status' => $remoteStatus,
+                    'reference' => $payment->reference,
+                    'amount' => $payment->amount,
+                    'currency' => 'EUR',
+                    'paid_at' => null,
+                ], 200);
+            },
+        ]);
+    }
+
+    public function test_stale_open_does_not_revert_concurrently_completed_payment(): void
+    {
+        $this->setReady();
+        Log::spy();
+        $order = $this->makeOrder();
+        $payment = $this->makePayment($order);
+        $this->fakeGetAfterConcurrentPaid($payment, $order, 'open');
+
+        $this->assertSame('paid', $this->service()->sync($payment));
+
+        $payment->refresh();
+        $this->assertSame('completed', $payment->status);
+        $this->assertSame('paid', $payment->metadata['retapays_status']);
+        $this->assertArrayNotHasKey('note', $payment->metadata);
+        $this->assertSame('completed', $order->refresh()->payment_status);
+        Log::shouldNotHaveReceived('warning');
+    }
+
+    public function test_concurrent_paid_writes_no_false_note(): void
+    {
+        $this->setReady();
+        Log::spy();
+        $order = $this->makeOrder();
+        $payment = $this->makePayment($order);
+        $this->fakeGetAfterConcurrentPaid($payment, $order, 'paid');
+
+        $this->assertSame('paid', $this->service()->sync($payment));
+
+        $payment->refresh();
+        $this->assertSame('completed', $payment->status);
+        $this->assertArrayNotHasKey('note', $payment->metadata);
+        Log::shouldNotHaveReceived('warning');
+    }
+
+    public function test_stale_expired_does_not_cancel_concurrently_paid_order(): void
+    {
+        $this->setReady();
+        $order = $this->makeOrder();
+        $payment = $this->makePayment($order);
+        $this->fakeGetAfterConcurrentPaid($payment, $order, 'expired');
+
+        $this->assertSame('paid', $this->service()->sync($payment));
+
+        $this->assertSame('completed', $payment->refresh()->status);
+        $order->refresh();
+        $this->assertSame('completed', $order->payment_status);
+        $this->assertSame('processing', $order->status);
+    }
+
     public function test_min_gap_skips_recent_check(): void
     {
         $this->setReady();
