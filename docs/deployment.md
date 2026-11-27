@@ -89,7 +89,6 @@ cd apps/admin && pnpm dev
    ```
    NEXT_PUBLIC_API_URL=https://api.ayn.yt/api
    NEXT_PUBLIC_SITE_URL=https://ayn.yt
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
    ```
 
 ### Backend (Railway)

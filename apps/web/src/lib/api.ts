@@ -236,13 +236,6 @@ class ApiClient {
     });
   }
 
-  async createPaymentIntent(orderId: number): Promise<{ client_secret: string }> {
-    return this.request('/payments/stripe/create-intent', {
-      method: 'POST',
-      body: JSON.stringify({ order_id: orderId }),
-    });
-  }
-
   async startRetapaysCheckout(orderId: number): Promise<{ url: string; amount_eur: string; amount_usd: number; rate: number }> {
     return this.request('/payments/retapays/checkout', {
       method: 'POST',
