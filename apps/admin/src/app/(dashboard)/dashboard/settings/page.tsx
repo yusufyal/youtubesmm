@@ -76,6 +76,13 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
+    const rate = Number(settings.usd_eur_rate);
+    if (String(settings.usd_eur_rate ?? '').trim() === '' || !Number.isFinite(rate) || rate <= 0) {
+      setActiveTab('payment');
+      setSaveMessage({ type: 'error', text: 'USD to EUR rate must be greater than 0' });
+      return;
+    }
+
     setIsSaving(true);
     setSaveMessage(null);
 

@@ -69,6 +69,16 @@ class SettingController extends Controller
                 $settings = $normalized;
             }
 
+            // A rate of 0 (or blank) would silently switch off checkout.
+            foreach ($settings as $setting) {
+                if (is_array($setting) && ($setting['key'] ?? null) === 'usd_eur_rate') {
+                    $rate = $setting['value'] ?? null;
+                    if (!is_numeric($rate) || (float) $rate <= 0) {
+                        return $this->errorResponse('USD to EUR rate must be greater than 0', 422);
+                    }
+                }
+            }
+
             foreach ($settings as $setting) {
                 if (empty($setting['key']) || !is_string($setting['key'])) {
                     continue;

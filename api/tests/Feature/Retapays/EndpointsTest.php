@@ -237,4 +237,34 @@ class EndpointsTest extends TestCase
         $this->assertEquals(0.92, Setting::get('usd_eur_rate'));
         $this->assertSame('payment', Setting::where('key', 'usd_eur_rate')->value('group'));
     }
+
+    public static function invalidRates(): array
+    {
+        return ['zero' => [0], 'negative' => [-1], 'empty' => [''], 'text' => ['abc'], 'null' => [null]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidRates')]
+    public function test_admin_cannot_save_rate_that_is_not_positive(mixed $rate): void
+    {
+        $admin = $this->makeUser('admin');
+        Setting::set('usd_eur_rate', 0.92, 'payment');
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/admin/settings', ['settings' => ['site_name' => 'Changed', 'usd_eur_rate' => $rate]])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'USD to EUR rate must be greater than 0');
+
+        $this->assertEquals(0.92, Setting::get('usd_eur_rate'));
+        $this->assertNotSame('Changed', Setting::get('site_name'));
+    }
+
+    public function test_admin_cannot_save_zero_rate_in_list_form(): void
+    {
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/admin/settings', ['settings' => [['key' => 'usd_eur_rate', 'value' => '0', 'group' => 'payment']]])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'USD to EUR rate must be greater than 0');
+    }
 }
