@@ -6,10 +6,10 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Admin Panel - AYN YouTube',
-    template: '%s | Admin - AYN YouTube',
+    default: 'Staff Admin - Grow Media Fans',
+    template: '%s | Staff Admin - Grow Media Fans',
   },
-  description: 'AYN YouTube Admin Panel',
+  description: 'Private staff admin area for growmediafans.com',
   robots: {
     index: false,
     follow: false,

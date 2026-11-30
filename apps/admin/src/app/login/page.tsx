@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle, Play, ArrowLeft, Lock } from 'lucide-react';
 import adminApi from '@/lib/api';
 
 export default function LoginPage() {
@@ -46,11 +46,16 @@ export default function LoginPage() {
       
       <Card className="w-full max-w-md border-slate-800 bg-slate-900/50 backdrop-blur-xl shadow-2xl">
         <CardHeader className="text-center pb-2">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 shadow-lg shadow-pink-500/30">
-            <span className="text-3xl font-bold text-white">A</span>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg shadow-pink-500/30">
+            <Play className="h-7 w-7 text-white fill-white" aria-hidden="true" />
           </div>
-          <CardTitle className="text-2xl font-bold text-white">Welcome Back</CardTitle>
-          <CardDescription className="text-slate-400">Sign in to access the admin panel</CardDescription>
+          <p className="text-xl font-bold text-white">
+            Grow<span className="bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">mediafans</span>
+          </p>
+          <CardTitle className="mt-4 text-2xl font-bold text-white">Staff sign-in</CardTitle>
+          <CardDescription className="text-slate-400">
+            Private admin area for growmediafans.com. Only Grow Media Fans staff can sign in here.
+          </CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -112,6 +117,20 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          <div className="mt-6 space-y-3 border-t border-slate-800 pt-5 text-center text-sm">
+            <p className="flex items-center justify-center gap-2 text-slate-500">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Customers don&apos;t need an account here. To order, use the main site.
+            </p>
+            <a
+              href="https://growmediafans.com"
+              className="inline-flex items-center gap-1.5 text-pink-400 hover:text-pink-300 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to growmediafans.com
+            </a>
+          </div>
         </CardContent>
       </Card>
     </div>
