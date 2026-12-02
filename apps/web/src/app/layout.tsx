@@ -64,27 +64,18 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  verification: {
-    google: 'your-google-verification-code',
-  },
 };
 
 // Organization Schema for SEO
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://growmediafans.com';
+
 const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Growmediafans',
-  url: process.env.NEXT_PUBLIC_SITE_URL,
-  logo: `${process.env.NEXT_PUBLIC_SITE_URL}/logo.png`,
-  sameAs: [
-    'https://twitter.com/aynyoutube',
-    'https://instagram.com/aynyoutube',
-  ],
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'customer service',
-    email: 'support@ayn.yt',
-  },
+  alternateName: 'Grow Media Fans',
+  url: siteUrl,
+  description: 'YouTube growth services: views, subscribers, watch time, likes and comments, with fast delivery and 24/7 support.',
 };
 
 export default function RootLayout({

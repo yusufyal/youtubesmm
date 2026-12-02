@@ -2,7 +2,7 @@
 export const siteConfig = {
   name: 'Growmediafans',
   description: 'Premium YouTube growth services - Views, Subscribers, Watch Time, and more',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://ayn.yt',
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://growmediafans.com',
   ogImage: '/og-image.jpg',
   links: {
     twitter: 'https://twitter.com/aynyoutube',
