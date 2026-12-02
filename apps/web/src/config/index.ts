@@ -4,12 +4,9 @@ export const siteConfig = {
   description: 'Premium YouTube growth services - Views, Subscribers, Watch Time, and more',
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://growmediafans.com',
   ogImage: '/og-image.jpg',
-  links: {
-    twitter: 'https://twitter.com/aynyoutube',
-    instagram: 'https://instagram.com/aynyoutube',
-  },
+  links: {} as Record<string, string>,
   contact: {
-    email: 'support@ayn.yt',
+    email: 'support@growmediafans.com',
     whatsapp: '+965XXXXXXXX',
   },
 };
@@ -107,8 +104,6 @@ export const seoConfig = {
     siteName: 'Growmediafans',
   },
   twitter: {
-    handle: '@aynyoutube',
-    site: '@aynyoutube',
     cardType: 'summary_large_image',
   },
 };

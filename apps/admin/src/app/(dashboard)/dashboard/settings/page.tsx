@@ -32,8 +32,8 @@ interface Settings {
 
 const defaultSettings: Settings = {
   site_name: 'AYN YouTube',
-  site_url: 'https://ayn.yt',
-  support_email: 'support@ayn.yt',
+  site_url: 'https://growmediafans.com',
+  support_email: 'support@growmediafans.com',
   usd_eur_rate: 0,
   default_seo_title: 'Buy YouTube Views, Likes & Subscribers | AYN YouTube',
   default_meta_description: 'Get real YouTube views, likes, and subscribers. Fast delivery, 24/7 support, and money-back guarantee.',

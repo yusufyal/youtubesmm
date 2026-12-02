@@ -75,7 +75,13 @@ const organizationSchema = {
   name: 'Growmediafans',
   alternateName: 'Grow Media Fans',
   url: siteUrl,
+  logo: `${siteUrl}/logo.png`,
   description: 'YouTube growth services: views, subscribers, watch time, likes and comments, with fast delivery and 24/7 support.',
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    email: 'support@growmediafans.com',
+  },
 };
 
 export default function RootLayout({
