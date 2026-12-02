@@ -83,7 +83,16 @@ class RetapaysService
         $response = $this->postWithRetry($payload);
 
         if ($response->status() !== 201) {
-            throw new RetapaysException('Retapays rejected the checkout (HTTP ' . $response->status() . ').');
+            $error = $response->json('error');
+            $code = is_array($error) ? (string) ($error['code'] ?? '') : '';
+            $detail = is_array($error) ? (string) ($error['message'] ?? '') : '';
+
+            throw new RetapaysException(trim(sprintf(
+                'Retapays rejected the checkout (HTTP %d%s)%s',
+                $response->status(),
+                $code !== '' ? ', ' . $code : '',
+                $detail !== '' ? ': ' . mb_substr($detail, 0, 200) : '',
+            )));
         }
 
         $body = $response->json();

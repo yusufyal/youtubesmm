@@ -50,7 +50,10 @@ class RetapaysController extends Controller
         } catch (RetapaysException $e) {
             Log::warning('Retapays checkout failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
 
-            return $this->errorResponse('Could not start payment, please try again', 502);
+            // 422 rather than 502: proxies in front of the API (Cloudflare, Railway)
+            // may swap a 502 for their own page without CORS headers, so the
+            // browser only sees "Failed to fetch" instead of this message.
+            return $this->errorResponse('Could not start payment, please try again', 422);
         }
 
         return $this->successResponse([
