@@ -176,23 +176,11 @@ FRONTEND_URL=https://growmediafans.com
 
 `FRONTEND_URL` must be the storefront origin, because the payment return link is built from it.
 
-### 2. Cron service `retapays-check`
+### 2. Payment status check (no extra service)
 
-Add a second Railway service for the status check:
+The `youtubesmm` service's start command (`api/railway.toml`) starts a background loop next to the web server that runs `php artisan retapays:check` every 5 minutes. No separate cron service is needed. A separate service rooted at `/api` would read `api/railway.toml` automatically and start the web server instead, and Railway no longer lets new services pick a different config file.
 
-- Source: same repo, `yusufyal/youtubesmm`
-- Root directory: `/api`
-- Config-as-code path: `api/railway.cron.toml` (Settings > Config-as-code). Do not leave it on `api/railway.toml`: that file's start command runs migrations and the web server, so the check would never run.
-- `api/railway.cron.toml` sets the build (same as the `youtubesmm` service), the start command `php artisan retapays:check`, the cron schedule `*/5 * * * *` and restart policy `never`.
-- Variables: the same `DB_*` and `RETAPAYS_*` variables, set as references to the `youtubesmm` service, plus `LOG_CHANNEL=stderr` so warnings show in the Railway logs, for example:
-
-```
-DB_HOST=${{youtubesmm.DB_HOST}}
-RETAPAYS_CHECKOUT_KEY=${{youtubesmm.RETAPAYS_CHECKOUT_KEY}}
-LOG_CHANNEL=stderr
-```
-
-After the first run, check the service's logs for the status count line printed by `retapays:check` (for example `open: 2`, or `No open Retapays payments to check.`).
+Its output (for example `open: 2`, or `No open Retapays payments to check.`) appears in the `youtubesmm` deploy logs. Set `LOG_CHANNEL=stderr` on the service if you also want Laravel warnings (amount mismatches, late payments) in those logs instead of a file inside the container.
 
 ### 3. Site verification for growmediafans.com
 
