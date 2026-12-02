@@ -2,6 +2,8 @@
 builder = "nixpacks"
 
 [deploy]
-startCommand = "php artisan migrate --force && php artisan db:seed --force && php artisan serve --host=0.0.0.0 --port=${PORT:-8080}"
+# After migrations, a background loop runs the Retapays payment check every
+# 5 minutes (Retapays has no webhook) while the web server runs in front.
+startCommand = "php artisan migrate --force && php artisan db:seed --force && { (while true; do sleep 300; php artisan retapays:check || true; done) & php artisan serve --host=0.0.0.0 --port=${PORT:-8080}; }"
 restartPolicyType = "on_failure"
 restartPolicyMaxRetries = 3
