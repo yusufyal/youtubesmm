@@ -283,7 +283,7 @@ class DatabaseSeeder extends Seeder
 </ul>
 
 <h2>Contact Us</h2>
-<p>Have questions? Our support team is available 24/7. Reach us at <a href="mailto:support@ayn.yt">support@ayn.yt</a> or visit our <a href="/contact">Contact page</a>.</p>';
+<p>Have questions? Our support team is available 24/7. Reach us at <a href="mailto:support@growmediafans.com">support@growmediafans.com</a> or visit our <a href="/contact">Contact page</a>.</p>';
     }
 
     protected function getPrivacyPolicyContent(): string
@@ -356,7 +356,7 @@ class DatabaseSeeder extends Seeder
 <p>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last updated" date.</p>
 
 <h2>11. Contact Us</h2>
-<p>If you have questions about this Privacy Policy, please contact us at <a href="mailto:support@ayn.yt">support@ayn.yt</a>.</p>';
+<p>If you have questions about this Privacy Policy, please contact us at <a href="mailto:support@growmediafans.com">support@growmediafans.com</a>.</p>';
     }
 
     protected function getTermsOfServiceContent(): string
@@ -427,7 +427,7 @@ class DatabaseSeeder extends Seeder
 <p>We may update these Terms of Service at any time. Continued use of our services after changes constitutes acceptance of the new terms. We encourage you to review this page periodically.</p>
 
 <h2>13. Contact</h2>
-<p>For questions about these Terms of Service, contact us at <a href="mailto:support@ayn.yt">support@ayn.yt</a>.</p>';
+<p>For questions about these Terms of Service, contact us at <a href="mailto:support@growmediafans.com">support@growmediafans.com</a>.</p>';
     }
 
     protected function getRefundPolicyContent(): string
@@ -463,7 +463,7 @@ class DatabaseSeeder extends Seeder
 <li>Select "Refund Request" and provide details about the issue</li>
 <li>Our team will review your request within 24 hours</li>
 </ol>
-<p>Alternatively, you can email us at <a href="mailto:support@ayn.yt">support@ayn.yt</a> with your order number and reason for the refund.</p>
+<p>Alternatively, you can email us at <a href="mailto:support@growmediafans.com">support@growmediafans.com</a> with your order number and reason for the refund.</p>
 
 <h2>5. Refund Processing</h2>
 <ul>
@@ -480,7 +480,7 @@ class DatabaseSeeder extends Seeder
 <p>Please contact us before initiating a chargeback with your bank. We are committed to resolving any issues directly. Filing a chargeback without first contacting us may result in account suspension.</p>
 
 <h2>8. Contact Us</h2>
-<p>For refund inquiries, reach our support team at <a href="mailto:support@ayn.yt">support@ayn.yt</a>. We respond to all inquiries within 24 hours.</p>';
+<p>For refund inquiries, reach our support team at <a href="mailto:support@growmediafans.com">support@growmediafans.com</a>. We respond to all inquiries within 24 hours.</p>';
     }
 
     // ─────────────────────────────────────────────
@@ -838,7 +838,7 @@ class DatabaseSeeder extends Seeder
         $settings = [
             ['key' => 'site_name', 'value' => 'AYN YouTube', 'group' => 'general'],
             ['key' => 'site_description', 'value' => 'Premium YouTube Growth Services', 'group' => 'general'],
-            ['key' => 'contact_email', 'value' => 'support@ayn.yt', 'group' => 'contact'],
+            ['key' => 'contact_email', 'value' => 'support@growmediafans.com', 'group' => 'contact'],
             ['key' => 'whatsapp_number', 'value' => '+965XXXXXXXX', 'group' => 'contact'],
             ['key' => 'currency', 'value' => 'USD', 'group' => 'payment'],
             ['key' => 'payment_gateway', 'value' => 'stripe', 'group' => 'payment'],

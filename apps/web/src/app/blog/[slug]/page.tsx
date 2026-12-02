@@ -33,8 +33,12 @@ export async function generateMetadata({
     };
   }
 
+  const pageTitle = post.seo_title || post.title;
+  // Google truncates titles around 60 characters; skip the site-name suffix when it would push past that.
+  const title = pageTitle.length + ' | Growmediafans'.length > 60 ? { absolute: pageTitle } : pageTitle;
+
   return {
-    title: post.seo_title || post.title,
+    title,
     description: post.meta_description || post.excerpt,
     openGraph: {
       title: post.seo_title || post.title,

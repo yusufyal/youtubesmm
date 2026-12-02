@@ -49,10 +49,10 @@ export default function ContactPage() {
               </CardHeader>
               <CardContent>
                 <a
-                  href="mailto:support@ayn.yt"
+                  href="mailto:support@growmediafans.com"
                   className="text-primary hover:underline"
                 >
-                  support@ayn.yt
+                  support@growmediafans.com
                 </a>
               </CardContent>
             </Card>

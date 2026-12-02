@@ -169,15 +169,6 @@ export default function LoginPage() {
               Sign up
             </Link>
           </p>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 p-4 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-            <p className="text-xs text-gray-500 dark:text-gray-400 text-center mb-2">Demo Credentials</p>
-            <div className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
-              <p><strong>Customer:</strong> customer@example.com / password</p>
-              <p><strong>Admin:</strong> admin@ayn.yt / password</p>
-            </div>
-          </div>
         </div>
       </motion.div>
     </div>

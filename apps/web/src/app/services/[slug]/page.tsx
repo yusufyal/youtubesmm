@@ -168,7 +168,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://aynyoutube.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://growmediafans.com';
   const lowestPrice = service.packages?.[0]?.price;
   const highestPrice = service.packages?.[service.packages.length - 1]?.price;
 
@@ -288,14 +288,10 @@ export default async function ServicePage({ params }: ServicePageProps) {
     name: 'Growmediafans',
     url: siteUrl,
     logo: `${siteUrl}/logo.png`,
-    sameAs: [
-      'https://twitter.com/aynyoutube',
-      'https://facebook.com/aynyoutube',
-      'https://instagram.com/aynyoutube',
-    ],
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer service',
+      email: 'support@growmediafans.com',
       availableLanguage: ['English'],
       areaServed: 'Worldwide',
     },
