@@ -35,6 +35,7 @@ class SettingController extends Controller
         'tap_enabled' => 'payment',
         'tap_public_key' => 'payment',
         'tap_secret_key' => 'payment',
+        'usd_eur_rate' => 'payment',
         'default_seo_title' => 'seo',
         'default_meta_description' => 'seo',
         'google_analytics_id' => 'seo',
@@ -66,6 +67,16 @@ class SettingController extends Controller
                     ];
                 }
                 $settings = $normalized;
+            }
+
+            // A rate of 0 (or blank) would silently switch off checkout.
+            foreach ($settings as $setting) {
+                if (is_array($setting) && ($setting['key'] ?? null) === 'usd_eur_rate') {
+                    $rate = $setting['value'] ?? null;
+                    if (!is_numeric($rate) || (float) $rate <= 0) {
+                        return $this->errorResponse('USD to EUR rate must be greater than 0', 422);
+                    }
+                }
             }
 
             foreach ($settings as $setting) {

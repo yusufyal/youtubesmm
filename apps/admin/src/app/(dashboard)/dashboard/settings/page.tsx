@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Save, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,12 +17,7 @@ interface Settings {
   site_url: string;
   support_email: string;
   // Payment
-  stripe_enabled: boolean;
-  stripe_public_key: string;
-  stripe_secret_key: string;
-  tap_enabled: boolean;
-  tap_public_key: string;
-  tap_secret_key: string;
+  usd_eur_rate: number;
   // SEO
   default_seo_title: string;
   default_meta_description: string;
@@ -39,12 +34,7 @@ const defaultSettings: Settings = {
   site_name: 'AYN YouTube',
   site_url: 'https://ayn.yt',
   support_email: 'support@ayn.yt',
-  stripe_enabled: false,
-  stripe_public_key: '',
-  stripe_secret_key: '',
-  tap_enabled: false,
-  tap_public_key: '',
-  tap_secret_key: '',
+  usd_eur_rate: 0,
   default_seo_title: 'Buy YouTube Views, Likes & Subscribers | AYN YouTube',
   default_meta_description: 'Get real YouTube views, likes, and subscribers. Fast delivery, 24/7 support, and money-back guarantee.',
   google_analytics_id: '',
@@ -60,7 +50,6 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
-  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -87,6 +76,13 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
+    const rate = Number(settings.usd_eur_rate);
+    if (String(settings.usd_eur_rate ?? '').trim() === '' || !Number.isFinite(rate) || rate <= 0) {
+      setActiveTab('payment');
+      setSaveMessage({ type: 'error', text: 'USD to EUR rate must be greater than 0' });
+      return;
+    }
+
     setIsSaving(true);
     setSaveMessage(null);
 
@@ -99,10 +95,6 @@ export default function SettingsPage() {
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const toggleShowSecret = (key: string) => {
-    setShowSecrets({ ...showSecrets, [key]: !showSecrets[key] });
   };
 
   const updateSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => {
@@ -196,112 +188,28 @@ export default function SettingsPage() {
 
         {/* Payment Settings */}
         <TabsContent value="payment" className="space-y-4">
-          {/* Stripe */}
+          {/* Retapays */}
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Stripe</CardTitle>
-                  <CardDescription>Accept credit card payments via Stripe</CardDescription>
-                </div>
-                <Switch
-                  checked={settings.stripe_enabled}
-                  onCheckedChange={(checked) => updateSetting('stripe_enabled', checked)}
-                />
-              </div>
+              <CardTitle>Retapays</CardTitle>
+              <CardDescription>Card and iDEAL payments via Retapays hosted checkout</CardDescription>
             </CardHeader>
-            {settings.stripe_enabled && (
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="stripe_public_key">Publishable Key</Label>
-                  <Input
-                    id="stripe_public_key"
-                    value={settings.stripe_public_key}
-                    onChange={(e) => updateSetting('stripe_public_key', e.target.value)}
-                    placeholder="pk_live_..."
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="stripe_secret_key">Secret Key</Label>
-                  <div className="relative">
-                    <Input
-                      id="stripe_secret_key"
-                      type={showSecrets.stripe ? 'text' : 'password'}
-                      value={settings.stripe_secret_key}
-                      onChange={(e) => updateSetting('stripe_secret_key', e.target.value)}
-                      placeholder="sk_live_..."
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-2 top-1/2 -translate-y-1/2"
-                      onClick={() => toggleShowSecret('stripe')}
-                    >
-                      {showSecrets.stripe ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            )}
-          </Card>
-
-          {/* Tap Payments */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Tap Payments</CardTitle>
-                  <CardDescription>Accept payments in GCC region via Tap</CardDescription>
-                </div>
-                <Switch
-                  checked={settings.tap_enabled}
-                  onCheckedChange={(checked) => updateSetting('tap_enabled', checked)}
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="usd_eur_rate">USD to EUR rate</Label>
+                <Input
+                  id="usd_eur_rate"
+                  type="number"
+                  step="0.0001"
+                  min="0"
+                  value={settings.usd_eur_rate}
+                  onChange={(e) => updateSetting('usd_eur_rate', Number(e.target.value))}
                 />
+                <p className="text-sm text-muted-foreground">
+                  Euros charged per 1 USD. The Retapays key is set in Railway (RETAPAYS_CHECKOUT_KEY).
+                </p>
               </div>
-            </CardHeader>
-            {settings.tap_enabled && (
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="tap_public_key">Public Key</Label>
-                  <Input
-                    id="tap_public_key"
-                    value={settings.tap_public_key}
-                    onChange={(e) => updateSetting('tap_public_key', e.target.value)}
-                    placeholder="pk_live_..."
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="tap_secret_key">Secret Key</Label>
-                  <div className="relative">
-                    <Input
-                      id="tap_secret_key"
-                      type={showSecrets.tap ? 'text' : 'password'}
-                      value={settings.tap_secret_key}
-                      onChange={(e) => updateSetting('tap_secret_key', e.target.value)}
-                      placeholder="sk_live_..."
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-2 top-1/2 -translate-y-1/2"
-                      onClick={() => toggleShowSecret('tap')}
-                    >
-                      {showSecrets.tap ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            )}
+            </CardContent>
           </Card>
         </TabsContent>
 

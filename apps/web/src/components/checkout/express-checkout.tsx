@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency, formatNumber, isValidYouTubeVideoUrl, isValidYouTubeChannelUrl } from '@/lib/utils';
 import api from '@/lib/api';
+import { useRetapaysInfo, redirectToRetapays, PAYMENTS_UNAVAILABLE_MESSAGE } from './use-retapays';
 
 interface ExpressCheckoutProps {
   service: Service;
@@ -33,6 +34,7 @@ export function ExpressCheckout({ service }: ExpressCheckoutProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const retapays = useRetapaysInfo();
   
 
   // Calculate price
@@ -139,28 +141,7 @@ export function ExpressCheckout({ service }: ExpressCheckoutProps) {
         guest_email: guestEmail,
       });
 
-      const siteUrl =
-        process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-
-      // Proxy payment through our API route to avoid CORS issues
-      // Uses callbackUrl/cancelRedirect so Stripe only sees hnh-media.com
-      const paymentRes = await fetch('/api/payment/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: total,
-          callbackUrl: `${siteUrl}/checkout/complete?order_id=${response.order_id}`,
-          cancelRedirect: `${siteUrl}${window.location.pathname}`,
-        }),
-      });
-
-      const paymentData = await paymentRes.json();
-
-      if (paymentData.url) {
-        window.location.href = paymentData.url;
-      } else {
-        setError('Payment initialization failed. Please try again.');
-      }
+      await redirectToRetapays(response.order_id);
     } catch (err: any) {
       setError(err.message || 'Failed to create order');
     } finally {
@@ -311,7 +292,16 @@ export function ExpressCheckout({ service }: ExpressCheckoutProps) {
               <span>Total</span>
               <span>{formatCurrency(total)}</span>
             </div>
+            {retapays.ready && retapays.rate !== null && (
+              <p className="text-xs text-muted-foreground text-right">
+                Charged in euros: about €{(total * retapays.rate).toFixed(2)}
+              </p>
+            )}
           </div>
+
+          {retapays.unavailable && (
+            <p className="text-sm text-red-500 text-center">{PAYMENTS_UNAVAILABLE_MESSAGE}</p>
+          )}
 
           {error && (
             <p className="text-sm text-red-500 text-center">{error}</p>
@@ -322,11 +312,16 @@ export function ExpressCheckout({ service }: ExpressCheckoutProps) {
             className="w-full"
             size="lg"
             onClick={handleCheckout}
-            disabled={isLoading || !selectedPackage}
+            disabled={isLoading || !selectedPackage || !retapays.ready}
           >
             {isLoading ? 'Processing...' : `Buy Now - ${formatCurrency(total)}`}
           </Button>
         </CardFooter>
+        {retapays.ready && (
+          <p className="px-6 pb-4 text-xs text-center text-muted-foreground">
+            Secure payment by card or iDEAL via Retapays
+          </p>
+        )}
       </Card>
 
     </>

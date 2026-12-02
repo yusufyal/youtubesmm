@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 };
 
 interface CheckoutCompletePageProps {
-  searchParams: Promise<{ order_id?: string }>;
+  searchParams: Promise<{ order?: string }>;
 }
 
 export default async function CheckoutCompletePage({
   searchParams,
 }: CheckoutCompletePageProps) {
-  const { order_id: orderId } = await searchParams;
+  const { order: orderNumber } = await searchParams;
 
-  return <CheckoutCompleteClient orderId={orderId} />;
+  return <CheckoutCompleteClient orderNumber={orderNumber} />;
 }

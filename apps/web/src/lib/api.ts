@@ -236,18 +236,19 @@ class ApiClient {
     });
   }
 
-  async createPaymentIntent(orderId: number): Promise<{ client_secret: string }> {
-    return this.request('/payments/stripe/create-intent', {
+  async startRetapaysCheckout(orderId: number): Promise<{ url: string; amount_eur: string; amount_usd: number; rate: number }> {
+    return this.request('/payments/retapays/checkout', {
       method: 'POST',
       body: JSON.stringify({ order_id: orderId }),
     });
   }
 
-  async confirmPayment(orderId: number): Promise<{ order_id: number; payment_status: string; status: string }> {
-    return this.request('/checkout/confirm-payment', {
-      method: 'POST',
-      body: JSON.stringify({ order_id: orderId }),
-    });
+  async getRetapaysStatus(orderNumber: string): Promise<{ status: 'paid' | 'waiting' | 'review' | 'failed' }> {
+    return this.request(`/payments/retapays/status?order=${encodeURIComponent(orderNumber)}`);
+  }
+
+  async getRetapaysInfo(): Promise<{ ready: boolean; rate: number | null }> {
+    return this.request('/payments/retapays/info');
   }
 
   // Customer endpoints

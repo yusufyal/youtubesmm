@@ -89,7 +89,6 @@ cd apps/admin && pnpm dev
    ```
    NEXT_PUBLIC_API_URL=https://api.ayn.yt/api
    NEXT_PUBLIC_SITE_URL=https://ayn.yt
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
    ```
 
 ### Backend (Railway)
@@ -162,6 +161,54 @@ stopwaitsecs=3600
 ```cron
 * * * * * cd /var/www/aynyoutube/api && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+## Retapays Payments
+
+Checkout uses Retapays hosted checkout (card and iDEAL, charged in EUR). Retapays has no webhook. An order becomes paid when the buyer's order-complete page or the `retapays:check` cron sees status `paid` with matching id, reference, amount and currency.
+
+### 1. Environment variables (`youtubesmm` service)
+
+```
+RETAPAYS_CHECKOUT_KEY=<secret from the Retapays dashboard>
+RETAPAYS_BASE_URL=https://retapays.com   # optional, this is the default
+FRONTEND_URL=https://growmediafans.com
+```
+
+`FRONTEND_URL` must be the storefront origin, because the payment return link is built from it.
+
+### 2. Cron service `retapays-check`
+
+Add a second Railway service for the status check:
+
+- Source: same repo, `yusufyal/youtubesmm`
+- Root directory: `/api`
+- Config-as-code path: `api/railway.cron.toml` (Settings > Config-as-code). Do not leave it on `api/railway.toml`: that file's start command runs migrations and the web server, so the check would never run.
+- `api/railway.cron.toml` sets the build (same as the `youtubesmm` service), the start command `php artisan retapays:check`, the cron schedule `*/5 * * * *` and restart policy `never`.
+- Variables: the same `DB_*` and `RETAPAYS_*` variables, set as references to the `youtubesmm` service, plus `LOG_CHANNEL=stderr` so warnings show in the Railway logs, for example:
+
+```
+DB_HOST=${{youtubesmm.DB_HOST}}
+RETAPAYS_CHECKOUT_KEY=${{youtubesmm.RETAPAYS_CHECKOUT_KEY}}
+LOG_CHANNEL=stderr
+```
+
+After the first run, check the service's logs for the status count line printed by `retapays:check` (for example `open: 2`, or `No open Retapays payments to check.`).
+
+### 3. Site verification for growmediafans.com
+
+1. In the Retapays dashboard, go to Integrations > Hosted Checkout API and add `growmediafans.com`.
+2. Put the verification file Retapays gives you into `apps/web/public/`, so it is served at `https://growmediafans.com/<file name>`.
+3. Deploy, then confirm the file loads at that URL.
+4. Click Verify in the Retapays dashboard.
+
+### 4. Set the USD to EUR rate
+
+In the admin panel, go to Settings > Payment > Retapays and set the USD to EUR rate. Checkout shows "Payments are temporarily unavailable" until both the key and the rate are set.
+
+### 5. Removed gateway and pending orders
+
+- The `/api/checkout/confirm-payment` route and the hnh-media.com gateway are removed.
+- Orders paid on hnh-media.com but not confirmed at deploy time stay pending. Check these by hand before fulfilling them.
 
 ## SSL Certificates
 

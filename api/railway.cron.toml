@@ -1,0 +1,7 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "php artisan retapays:check"
+cronSchedule = "*/5 * * * *"
+restartPolicyType = "never"

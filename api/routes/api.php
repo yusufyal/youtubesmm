@@ -6,7 +6,7 @@ use App\Http\Controllers\Public\PostController as PublicPostController;
 use App\Http\Controllers\Public\FAQController as PublicFAQController;
 use App\Http\Controllers\Public\PageController as PublicPageController;
 use App\Http\Controllers\Checkout\CheckoutController;
-use App\Http\Controllers\Checkout\PaymentController;
+use App\Http\Controllers\Checkout\RetapaysController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\TicketController as CustomerTicketController;
 use App\Http\Controllers\Customer\ProfileController;
@@ -83,24 +83,13 @@ Route::prefix('checkout')->middleware('throttle:checkout')->group(function () {
     Route::post('quote', [CheckoutController::class, 'quote']);
     Route::post('create-order', [CheckoutController::class, 'createOrder']);
     Route::post('validate-coupon', [CheckoutController::class, 'validateCoupon']);
-    Route::post('confirm-payment', [CheckoutController::class, 'confirmPayment']);
 });
 
-// Payment Routes
+// Payment Routes (Retapays is the only gateway)
 Route::prefix('payments')->group(function () {
-    // Payment intent creation - allow guest checkout (no auth required)
-    Route::middleware(['throttle:checkout'])->group(function () {
-        Route::post('stripe/create-intent', [PaymentController::class, 'createStripeIntent']);
-        Route::post('tap/create-charge', [PaymentController::class, 'createTapCharge']);
-        // Demo payment simulation (for testing without real Stripe keys)
-        Route::post('demo/simulate', [PaymentController::class, 'simulateDemoPayment']);
-    });
-    
-    // Webhooks (no auth, signature verified in controller)
-    Route::post('stripe/webhook', [PaymentController::class, 'stripeWebhook'])
-        ->withoutMiddleware(['throttle:api']);
-    Route::post('tap/webhook', [PaymentController::class, 'tapWebhook'])
-        ->withoutMiddleware(['throttle:api']);
+    Route::post('retapays/checkout', [RetapaysController::class, 'checkout'])->middleware('throttle:checkout');
+    Route::get('retapays/status', [RetapaysController::class, 'status'])->middleware('throttle:30,1');
+    Route::get('retapays/info', [RetapaysController::class, 'info']);
 });
 
 /*

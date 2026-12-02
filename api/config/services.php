@@ -13,6 +13,11 @@ return [
         'webhook_secret' => env('TAP_WEBHOOK_SECRET'),
     ],
 
+    'retapays' => [
+        'base_url' => env('RETAPAYS_BASE_URL', 'https://retapays.com'),
+        'key' => env('RETAPAYS_CHECKOUT_KEY'),
+    ],
+
     'smm_provider' => [
         'url' => env('SMM_PROVIDER_URL'),
         'api_key' => env('SMM_PROVIDER_API_KEY'),

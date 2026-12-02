@@ -6,7 +6,7 @@ A production-ready, SEO-friendly YouTube SMM services platform with express chec
 
 - **Frontend**: Next.js 15 (App Router) + TypeScript + Tailwind CSS + shadcn/ui
 - **Backend**: Laravel 12 + MySQL + Redis
-- **Payments**: Stripe (global) / Tap Payments (GCC)
+- **Payments**: Retapays hosted checkout (card and iDEAL, charged in EUR)
 - **Deployment**: Vercel (frontend) + Railway/VPS (backend)
 
 ## Project Structure
@@ -173,7 +173,6 @@ See [docs/deployment.md](docs/deployment.md) for detailed deployment instruction
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8000/api
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_xxx
 ```
 
 ### Backend (api/.env)
@@ -185,9 +184,6 @@ DB_PASSWORD=
 
 REDIS_HOST=127.0.0.1
 QUEUE_CONNECTION=redis
-
-STRIPE_SECRET=sk_test_xxx
-STRIPE_WEBHOOK_SECRET=whsec_xxx
 
 SMM_PROVIDER_URL=https://api.smmprovider.com
 SMM_PROVIDER_API_KEY=xxx
