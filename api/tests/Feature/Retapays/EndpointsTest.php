@@ -98,15 +98,36 @@ class EndpointsTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_checkout_502_on_retapays_error(): void
+    public function test_checkout_422_on_retapays_error(): void
     {
         $this->setReady();
         $this->fakeCreate([], 500);
         $order = $this->makeOrder();
 
         $this->postJson('/api/payments/retapays/checkout', ['order_id' => $order->id])
-            ->assertStatus(502)
+            ->assertStatus(422)
             ->assertJsonPath('message', 'Could not start payment, please try again');
+    }
+
+    public function test_checkout_logs_retapays_error_code(): void
+    {
+        $this->setReady();
+        \Illuminate\Support\Facades\Http::fake([
+            '*' => \Illuminate\Support\Facades\Http::response(
+                ['error' => ['code' => 'checkout_api_not_enabled', 'message' => 'Site not enabled']],
+                403,
+            ),
+        ]);
+        \Illuminate\Support\Facades\Log::spy();
+        $order = $this->makeOrder();
+
+        $this->postJson('/api/payments/retapays/checkout', ['order_id' => $order->id])
+            ->assertStatus(422);
+
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+            ->withArgs(fn ($message, $context) => $message === 'Retapays checkout failed'
+                && $context['error'] === 'Retapays rejected the checkout (HTTP 403, checkout_api_not_enabled): Site not enabled')
+            ->once();
     }
 
     public function test_checkout_uses_group_lead_order_for_non_lead_member(): void
